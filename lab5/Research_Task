@@ -1,0 +1,90 @@
+○ Search and explain global error handling in Node.js. 
+
+
+Why Handle Errors?
+Errors are inevitable in any program, but how you handle them makes all the difference. In Node.js, proper error handling is crucial because:
+
+It prevents applications from crashing unexpectedly
+It provides meaningful feedback to users
+It makes debugging easier with proper error context
+It helps maintain application stability in production
+It ensures resources are properly cleaned up
+
+
+Implementing a Global Error Handling Middleware
+Instead of handling errors in every route, we create a global error handler that catches all errors and sends structured responses.
+
+Step 1: Create an Error Handling Middleware
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+
+  res.status(err.statusCode || 500).json({
+    status: 'error',
+    message: err.message || 'Something went wrong!',
+  });
+});
+
+
+Step 2: Throw Custom Errors
+Instead of generic errors, we can create custom error classes:
+
+class AppError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.statusCode = statusCode;
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+// Example usage:
+app.get('/custom-error', (req, res, next) => {
+  return next(new AppError('This is a custom error!', 400));
+});
+Now when we throw new AppError(), it will be handled by our global middleware.
+
+
+
+
+Step 3: Handle Specific Errors
+We can customize error responses based on error types:
+
+app.use((err, req, res, next) => {
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({ status: 'fail', message: err.message });
+  }
+
+  if (err.code === 11000) {
+    return res.status(400).json({ status: 'fail', message: 'Duplicate field value entered!' });
+  }
+
+  res.status(err.statusCode || 500).json({
+    status: 'error',
+    message: err.message || 'Internal Server Error',
+  });
+});
+
+
+
+Local Error Handling
+
+Local error handling means handling the error inside the same route or function where it occurs
+
+Usually it is done using:
+try / catch
+example :
+
+app.get("/users", async (req, res) => {
+  try {
+    const users = await userModel.find();
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: "Error getting users" });
+  }
+});
+
+references :::
+https://medium.com/@mubashir_ejaz/an-overview-of-error-handling-implementing-a-global-error-handling-middleware-in-node-js-0db8d256434f
+https://www.w3schools.com/nodejs/nodejs_error_handling.asp
+https://blog.idrisolubisi.com/global-error-handling-in-node-js
+
+
